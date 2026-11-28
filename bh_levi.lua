@@ -1,5 +1,5 @@
 --[[
-    BH + Levi | SMART FARM V13 (Fixed Infinite Scan)
+    BH + Levi | REAL FLIGHT FARM V15
 ]]
 
 local Players = game:GetService("Players")
@@ -12,7 +12,7 @@ local LocalPlayer = Players.LocalPlayer
 --  GUI
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "Smart_Farm_V13"
+gui.Name = "Real_Flight_Farm_V15"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
@@ -31,7 +31,7 @@ stroke.Thickness = 2
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -60, 0, 30)
 title.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-title.Text = "  SMART FARM V13"
+title.Text = "  REAL FLIGHT FARM V15"
 title.TextColor3 = Color3.fromRGB(0, 255, 128)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -77,7 +77,7 @@ local farmBtn = Instance.new("TextButton")
 farmBtn.Size = UDim2.new(0, 260, 0, 45)
 farmBtn.Position = UDim2.new(0, 30, 0, 60)
 farmBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-farmBtn.Text = "ВКЛЮЧИТЬ УМНЫЙ ФАРМ"
+farmBtn.Text = "ВКЛЮЧИТЬ ПОЛЕТНЫЙ ФАРМ"
 farmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 farmBtn.Font = Enum.Font.GothamBold
 farmBtn.Parent = main
@@ -116,12 +116,13 @@ statusLog.TextSize = 11
 statusLog.Parent = main
 
 -- ============================================================
---  ЛОГИКА УМНОГО ФАРМА
+--  ЛОГИКА РЕАЛЬНОГО ПОЛЕТА (Через скорость)
 -- ============================================================
 
 local isFarming = false
 local chestQueue = {}
 local isProcessing = false
+local flySpeed = 100 -- Скорость полета (можно менять)
 
 local function addChestToQueue(obj)
     if not obj or not obj:IsA("BasePart") then return end
@@ -131,7 +132,6 @@ local function addChestToQueue(obj)
     end
 end
 
--- 1. Функция обработки очереди (полет по одному)
 local function processQueue()
     if isProcessing then return end
     isProcessing = true
@@ -143,11 +143,31 @@ local function processQueue()
             local hrp = LocalPlayer.Character.HumanoidRootPart
             statusLog.Text = "Лог: Летим к " .. chest.Name
             
-            -- Плавный полет к сундуку
-            hrp.CFrame = chest.CFrame + Vector3.new(0, 3, 0)
+            -- Отключаем гравитацию на время полета
+            local originalGravity = workspace.Gravity
+            workspace.Gravity = 0
             
-            -- Ждем 0.3 секунды для сбора
-            task.wait(0.3)
+            -- Зацикливаем движение, пока не долетим
+            local targetPos = chest.Position + Vector3.new(0, 3, 0)
+            local distance = (hrp.Position - targetPos).Magnitude
+            
+            -- Направление полета
+            local direction = (targetPos - hrp.Position).Unit
+            
+            -- Летим, пока не приблизимся к сундуку
+            while (hrp.Position - targetPos).Magnitude > 5 and isFarming do
+                hrp.AssemblyLinearVelocity = direction * flySpeed
+                task.wait(0.05)
+            end
+            
+            -- Останавливаемся
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            
+            -- Ждем, чтобы засчитался сбор
+            task.wait(0.5)
+            
+            -- Возвращаем гравитацию
+            workspace.Gravity = originalGravity
         end
     end
     
@@ -159,7 +179,6 @@ local function processQueue()
     end
 end
 
--- 2. Включение/Выключение
 farmBtn.MouseButton1Click:Connect(function()
     isFarming = not isFarming
     if isFarming then
@@ -168,7 +187,6 @@ farmBtn.MouseButton1Click:Connect(function()
         farmStatus.Text = "ФАРМ: ВКЛЮЧЕН"
         farmStatus.TextColor3 = Color3.fromRGB(0, 255, 128)
         
-        -- При включении сканируем карту ОДИН раз
         chestQueue = {}
         for _, obj in ipairs(workspace:GetDescendants()) do
             addChestToQueue(obj)
@@ -177,7 +195,7 @@ farmBtn.MouseButton1Click:Connect(function()
         task.spawn(processQueue)
     else
         farmBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-        farmBtn.Text = "ВКЛЮЧИТЬ УМНЫЙ ФАРМ"
+        farmBtn.Text = "ВКЛЮЧИТЬ ПОЛЕТНЫЙ ФАРМ"
         farmStatus.Text = "ФАРМ: ВЫКЛЮЧЕН"
         farmStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
         playerStatus.Text = "СТАТУС: ОЖИДАНИЕ"
@@ -187,7 +205,6 @@ farmBtn.MouseButton1Click:Connect(function()
     end
 end)
 
--- 3. Ловим новые сундуки, которые появляются на других островах
 workspace.DescendantAdded:Connect(function(obj)
     if isFarming then
         addChestToQueue(obj)
@@ -197,7 +214,6 @@ workspace.DescendantAdded:Connect(function(obj)
     end
 end)
 
--- 4. Мониторинг здоровья
 task.spawn(function()
     while task.wait(1) do
         if isFarming then
@@ -218,9 +234,6 @@ task.spawn(function()
     end
 end)
 
--- ============================================================
---  АНТИ-АФК
--- ============================================================
 LocalPlayer.Idled:Connect(function()
     local vim = game:GetService("VirtualInputManager")
     vim:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
