@@ -1,5 +1,5 @@
 --[[
-    BH + Levi | OVERNIGHT FARM V11
+    BH + Levi | SMART FARM V13 (Fixed Infinite Scan)
 ]]
 
 local Players = game:GetService("Players")
@@ -7,19 +7,18 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
-local Camera = workspace.CurrentCamera
 
 -- ============================================================
 --  GUI
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "Overnight_Farm_V11"
+gui.Name = "Smart_Farm_V13"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 320, 0, 240)
-main.Position = UDim2.new(0.5, -160, 0.5, -120)
+main.Size = UDim2.new(0, 320, 0, 280)
+main.Position = UDim2.new(0.5, -160, 0.5, -140)
 main.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 main.Active = true
 main.Draggable = true
@@ -32,7 +31,7 @@ stroke.Thickness = 2
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -60, 0, 30)
 title.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-title.Text = "  OVERNIGHT FARM V11"
+title.Text = "  SMART FARM V13"
 title.TextColor3 = Color3.fromRGB(0, 255, 128)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -78,90 +77,149 @@ local farmBtn = Instance.new("TextButton")
 farmBtn.Size = UDim2.new(0, 260, 0, 45)
 farmBtn.Position = UDim2.new(0, 30, 0, 60)
 farmBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-farmBtn.Text = "ВКЛЮЧИТЬ ФАРМ НА НОЧЬ"
+farmBtn.Text = "ВКЛЮЧИТЬ УМНЫЙ ФАРМ"
 farmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 farmBtn.Font = Enum.Font.GothamBold
 farmBtn.Parent = main
 Instance.new("UICorner", farmBtn).CornerRadius = UDim.new(0, 6)
 
-local status = Instance.new("TextLabel")
-status.Size = UDim2.new(1, 0, 0, 30)
-status.Position = UDim2.new(0, 0, 0, 120)
-status.BackgroundTransparency = 1
-status.Text = "Статус: Выключен"
-status.TextColor3 = Color3.fromRGB(200, 200, 200)
-status.Parent = main
+local farmStatus = Instance.new("TextLabel")
+farmStatus.Size = UDim2.new(0, 260, 0, 25)
+farmStatus.Position = UDim2.new(0, 30, 0, 120)
+farmStatus.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+farmStatus.Text = "ФАРМ: ВЫКЛЮЧЕН"
+farmStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+farmStatus.Font = Enum.Font.GothamBold
+farmStatus.TextSize = 12
+farmStatus.Parent = main
+Instance.new("UICorner", farmStatus).CornerRadius = UDim.new(0, 4)
+
+local playerStatus = Instance.new("TextLabel")
+playerStatus.Size = UDim2.new(0, 260, 0, 25)
+playerStatus.Position = UDim2.new(0, 30, 0, 155)
+playerStatus.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+playerStatus.Text = "СТАТУС: ОЖИДАНИЕ"
+playerStatus.TextColor3 = Color3.fromRGB(255, 255, 100)
+playerStatus.Font = Enum.Font.GothamBold
+playerStatus.TextSize = 12
+playerStatus.Parent = main
+Instance.new("UICorner", playerStatus).CornerRadius = UDim.new(0, 4)
+
+local statusLog = Instance.new("TextLabel")
+statusLog.Size = UDim2.new(1, 0, 0, 30)
+statusLog.Position = UDim2.new(0, 0, 0, 200)
+statusLog.BackgroundTransparency = 1
+statusLog.Text = "Лог: Ожидание"
+statusLog.TextColor3 = Color3.fromRGB(150, 150, 150)
+statusLog.Font = Enum.Font.Gotham
+statusLog.TextSize = 11
+statusLog.Parent = main
 
 -- ============================================================
---  ЛОГИКА ФАРМА
+--  ЛОГИКА УМНОГО ФАРМА
 -- ============================================================
 
 local isFarming = false
+local chestQueue = {}
+local isProcessing = false
 
+local function addChestToQueue(obj)
+    if not obj or not obj:IsA("BasePart") then return end
+    local name = string.lower(obj.Name)
+    if string.find(name, "chest") or string.find(name, "crate") or string.find(name, "box") or string.find(name, "reward") then
+        table.insert(chestQueue, obj)
+    end
+end
+
+-- 1. Функция обработки очереди (полет по одному)
+local function processQueue()
+    if isProcessing then return end
+    isProcessing = true
+
+    while #chestQueue > 0 and isFarming do
+        local chest = table.remove(chestQueue, 1)
+        
+        if chest and chest.Parent and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = LocalPlayer.Character.HumanoidRootPart
+            statusLog.Text = "Лог: Летим к " .. chest.Name
+            
+            -- Плавный полет к сундуку
+            hrp.CFrame = chest.CFrame + Vector3.new(0, 3, 0)
+            
+            -- Ждем 0.3 секунды для сбора
+            task.wait(0.3)
+        end
+    end
+    
+    isProcessing = false
+    if isFarming then
+        statusLog.Text = "Лог: Все собрано. Ждем респавн..."
+        playerStatus.Text = "СТАТУС: ЖДЕМ РЕСПАВН"
+        playerStatus.TextColor3 = Color3.fromRGB(255, 255, 100)
+    end
+end
+
+-- 2. Включение/Выключение
 farmBtn.MouseButton1Click:Connect(function()
     isFarming = not isFarming
     if isFarming then
         farmBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 128)
         farmBtn.Text = "ФАРМ ИДЕТ (ВЫКЛ)"
-        status.Text = "Статус: Ищу сундуки..."
+        farmStatus.Text = "ФАРМ: ВКЛЮЧЕН"
+        farmStatus.TextColor3 = Color3.fromRGB(0, 255, 128)
+        
+        -- При включении сканируем карту ОДИН раз
+        chestQueue = {}
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            addChestToQueue(obj)
+        end
+        statusLog.Text = "Лог: Найдено " .. #chestQueue .. " сундуков"
+        task.spawn(processQueue)
     else
         farmBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-        farmBtn.Text = "ВКЛЮЧИТЬ ФАРМ НА НОЧЬ"
-        status.Text = "Статус: Выключен"
+        farmBtn.Text = "ВКЛЮЧИТЬ УМНЫЙ ФАРМ"
+        farmStatus.Text = "ФАРМ: ВЫКЛЮЧЕН"
+        farmStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+        playerStatus.Text = "СТАТУС: ОЖИДАНИЕ"
+        playerStatus.TextColor3 = Color3.fromRGB(255, 255, 100)
+        statusLog.Text = "Лог: Выключен"
+        chestQueue = {}
     end
 end)
 
+-- 3. Ловим новые сундуки, которые появляются на других островах
+workspace.DescendantAdded:Connect(function(obj)
+    if isFarming then
+        addChestToQueue(obj)
+        if not isProcessing then
+            task.spawn(processQueue)
+        end
+    end
+end)
+
+-- 4. Мониторинг здоровья
 task.spawn(function()
-    while task.wait(0.5) do -- Пауза между полными циклами, чтобы не крашить телефон
+    while task.wait(1) do
         if isFarming then
-            -- Проверка на смерть/респавн
-            if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-                status.Text = "Статус: Ждем респавна..."
-                task.wait(2)
-                continue
-            end
-
-            local hrp = LocalPlayer.Character.HumanoidRootPart
-            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-            
-            -- Если персонаж мертв, ждем
-            if hum and hum.Health <= 0 then
-                status.Text = "Статус: Персонаж мертв, ждем..."
-                task.wait(3)
-                continue
-            end
-
-            -- Поиск сундука
-            local closestChest = nil
-            local minDist = math.huge
-
-            for _, obj in ipairs(workspace:GetDescendants()) do
-                if obj:IsA("BasePart") then
-                    local name = string.lower(obj.Name)
-                    if string.find(name, "chest") or string.find(name, "crate") or string.find(name, "box") or string.find(name, "reward") then
-                        local dist = (hrp.Position - obj.Position).Magnitude
-                        if dist < minDist then
-                            minDist = dist
-                            closestChest = obj
-                        end
-                    end
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+                local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if hum.Health > 0 then
+                    playerStatus.Text = "СТАТУС: ЖИВ"
+                    playerStatus.TextColor3 = Color3.fromRGB(0, 255, 128)
+                else
+                    playerStatus.Text = "СТАТУС: МЕРТВ"
+                    playerStatus.TextColor3 = Color3.fromRGB(255, 0, 0)
                 end
-            end
-
-            if closestChest then
-                status.Text = "Летим к: " .. closestChest.Name
-                hrp.CFrame = closestChest.CFrame + Vector3.new(0, 3, 0)
-                task.wait(0.3) -- Ждем, чтобы игра засчитала сбор
             else
-                status.Text = "Сундуков нет. Ждем респавн..."
-                task.wait(2) -- Если сундуков нет, ждем подольше
+                playerStatus.Text = "СТАТУС: РЕСПАВН..."
+                playerStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
             end
         end
     end
 end)
 
 -- ============================================================
---  АНТИ-АФК (Бесконечный)
+--  АНТИ-АФК
 -- ============================================================
 LocalPlayer.Idled:Connect(function()
     local vim = game:GetService("VirtualInputManager")
