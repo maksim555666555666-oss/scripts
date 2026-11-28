@@ -1,5 +1,5 @@
 --[[
-    BH + Levi | REAL FLIGHT FARM V15
+    BH + Levi | FLIGHT FARM V16 (Noclip + Speed)
 ]]
 
 local Players = game:GetService("Players")
@@ -12,13 +12,13 @@ local LocalPlayer = Players.LocalPlayer
 --  GUI
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "Real_Flight_Farm_V15"
+gui.Name = "Flight_Farm_V16"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 320, 0, 280)
-main.Position = UDim2.new(0.5, -160, 0.5, -140)
+main.Size = UDim2.new(0, 320, 0, 340)
+main.Position = UDim2.new(0.5, -160, 0.5, -170)
 main.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 main.Active = true
 main.Draggable = true
@@ -31,7 +31,7 @@ stroke.Thickness = 2
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -60, 0, 30)
 title.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-title.Text = "  REAL FLIGHT FARM V15"
+title.Text = "  FLIGHT FARM V16"
 title.TextColor3 = Color3.fromRGB(0, 255, 128)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -73,9 +73,52 @@ minimizeBtn.MouseButton1Click:Connect(function() main.Visible = false; floatBtn.
 floatBtn.MouseButton1Click:Connect(function() main.Visible = true; floatBtn.Visible = false end)
 closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
+-- Настройка скорости полета
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.new(0, 260, 0, 20)
+speedLabel.Position = UDim2.new(0, 30, 0, 40)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Text = "Скорость полета: 150"
+speedLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
+speedLabel.Font = Enum.Font.GothamBold
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.Parent = main
+
+local speedBar = Instance.new("Frame")
+speedBar.Size = UDim2.new(0, 260, 0, 6)
+speedBar.Position = UDim2.new(0, 30, 0, 65)
+speedBar.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+speedBar.Parent = main
+Instance.new("UICorner", speedBar).CornerRadius = UDim.new(1, 0)
+
+local speedFill = Instance.new("Frame")
+speedFill.Size = UDim2.new(0.5, 0, 1, 0)
+speedFill.BackgroundColor3 = Color3.fromRGB(0, 255, 128)
+speedFill.Parent = speedBar
+Instance.new("UICorner", speedFill).CornerRadius = UDim.new(1, 0)
+
+local flySpeed = 150
+local dragging = false
+
+speedBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local relX = math.clamp((input.Position.X - speedBar.AbsolutePosition.X) / speedBar.AbsoluteSize.X, 0.1, 1)
+        flySpeed = math.floor(50 + (300 - 50) * relX)
+        speedFill.Size = UDim2.new(relX, 0, 1, 0)
+        speedLabel.Text = "Скорость полета: " .. flySpeed
+    end
+end)
+
+-- Кнопка фарма
 local farmBtn = Instance.new("TextButton")
 farmBtn.Size = UDim2.new(0, 260, 0, 45)
-farmBtn.Position = UDim2.new(0, 30, 0, 60)
+farmBtn.Position = UDim2.new(0, 30, 0, 85)
 farmBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 farmBtn.Text = "ВКЛЮЧИТЬ ПОЛЕТНЫЙ ФАРМ"
 farmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -85,7 +128,7 @@ Instance.new("UICorner", farmBtn).CornerRadius = UDim.new(0, 6)
 
 local farmStatus = Instance.new("TextLabel")
 farmStatus.Size = UDim2.new(0, 260, 0, 25)
-farmStatus.Position = UDim2.new(0, 30, 0, 120)
+farmStatus.Position = UDim2.new(0, 30, 0, 140)
 farmStatus.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
 farmStatus.Text = "ФАРМ: ВЫКЛЮЧЕН"
 farmStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
@@ -96,7 +139,7 @@ Instance.new("UICorner", farmStatus).CornerRadius = UDim.new(0, 4)
 
 local playerStatus = Instance.new("TextLabel")
 playerStatus.Size = UDim2.new(0, 260, 0, 25)
-playerStatus.Position = UDim2.new(0, 30, 0, 155)
+playerStatus.Position = UDim2.new(0, 30, 0, 175)
 playerStatus.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
 playerStatus.Text = "СТАТУС: ОЖИДАНИЕ"
 playerStatus.TextColor3 = Color3.fromRGB(255, 255, 100)
@@ -107,7 +150,7 @@ Instance.new("UICorner", playerStatus).CornerRadius = UDim.new(0, 4)
 
 local statusLog = Instance.new("TextLabel")
 statusLog.Size = UDim2.new(1, 0, 0, 30)
-statusLog.Position = UDim2.new(0, 0, 0, 200)
+statusLog.Position = UDim2.new(0, 0, 0, 220)
 statusLog.BackgroundTransparency = 1
 statusLog.Text = "Лог: Ожидание"
 statusLog.TextColor3 = Color3.fromRGB(150, 150, 150)
@@ -116,13 +159,12 @@ statusLog.TextSize = 11
 statusLog.Parent = main
 
 -- ============================================================
---  ЛОГИКА РЕАЛЬНОГО ПОЛЕТА (Через скорость)
+--  ЛОГИКА ПОЛЕТА + NOCLIP
 -- ============================================================
 
 local isFarming = false
 local chestQueue = {}
 local isProcessing = false
-local flySpeed = 100 -- Скорость полета (можно менять)
 
 local function addChestToQueue(obj)
     if not obj or not obj:IsA("BasePart") then return end
@@ -131,6 +173,19 @@ local function addChestToQueue(obj)
         table.insert(chestQueue, obj)
     end
 end
+
+-- Noclip цикл (отключает коллизии у персонажа)
+task.spawn(function()
+    while task.wait(0.1) do
+        if isFarming and LocalPlayer.Character then
+            for _, v in ipairs(LocalPlayer.Character:GetDescendants()) do
+                if v:IsA("BasePart") and v.CanCollide then
+                    v.CanCollide = false
+                end
+            end
+        end
+    end
+end)
 
 local function processQueue()
     if isProcessing then return end
@@ -143,30 +198,20 @@ local function processQueue()
             local hrp = LocalPlayer.Character.HumanoidRootPart
             statusLog.Text = "Лог: Летим к " .. chest.Name
             
-            -- Отключаем гравитацию на время полета
             local originalGravity = workspace.Gravity
             workspace.Gravity = 0
             
-            -- Зацикливаем движение, пока не долетим
             local targetPos = chest.Position + Vector3.new(0, 3, 0)
-            local distance = (hrp.Position - targetPos).Magnitude
             
-            -- Направление полета
-            local direction = (targetPos - hrp.Position).Unit
-            
-            -- Летим, пока не приблизимся к сундуку
+            -- Летим с учетом скорости
             while (hrp.Position - targetPos).Magnitude > 5 and isFarming do
+                local direction = (targetPos - hrp.Position).Unit
                 hrp.AssemblyLinearVelocity = direction * flySpeed
                 task.wait(0.05)
             end
             
-            -- Останавливаемся
             hrp.AssemblyLinearVelocity = Vector3.zero
-            
-            -- Ждем, чтобы засчитался сбор
-            task.wait(0.5)
-            
-            -- Возвращаем гравитацию
+            task.wait(0.5) -- Ждем сбора
             workspace.Gravity = originalGravity
         end
     end
