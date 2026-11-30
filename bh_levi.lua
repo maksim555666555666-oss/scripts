@@ -1,425 +1,438 @@
- --[[
-    Steal a Brainrot | FIXED FARM V31
-]]
+-- FIXED FARM V33
+-- Complete local GUI
+-- Speed / Big Jump / Spin / Auto-Chase / Ring
 
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
-local LocalPlayer = Players.LocalPlayer
-local Camera = workspace.CurrentCamera
+local LP = Players.LocalPlayer
+local PlayerGui = LP:WaitForChild("PlayerGui")
 
 local Config = {
-    GodmodeEnabled = false,
-    NoclipEnabled = false,
-    SpeedEnabled = false,
-    SpeedValue = 37.4,
-    InfJumpEnabled = false,
-    HitboxEnabled = false,
-    HitboxSize = 12,
-    AutoChaseEnabled = false,
-    AimbotEnabled = false,
-    AntiKnockback = false,
-    FlySpeed = 50,
-    AutoStealEnabled = false,
-    ShowRing = false,
-    StealDistance = 15,
-    StealSpeed = 0.5
+    Speed = 37,
+    FastSpeed = 80,
+    FastMode = false,
+
+    BigJump = false,
+    JumpPower = 120,
+
+    Spin = false,
+    SpinSpeed = 12,
+
+    Chase = false,
+    ChaseSpeed = 35,
+    ChaseDistance = 8,
+    Target = nil,
+
+    ShowRing = true,
+    RingDistance = 15
 }
 
--- ============================================================
---  GUI
--- ============================================================
-local gui = Instance.new("ScreenGui")
-gui.Name = "Fixed_Farm_V31"
-gui.ResetOnSpawn = false
-gui.Parent = game.CoreGui
-
-local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 340, 0, 420)
-main.Position = UDim2.new(0.5, -170, 0.5, -210)
-main.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
-main.Active = true
-main.Draggable = true
-main.Parent = gui
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
-local stroke = Instance.new("UIStroke", main)
-stroke.Color = Color3.fromRGB(0, 255, 100)
-stroke.Thickness = 2
-
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -80, 0, 35)
-title.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
-title.Text = "  FIXED FARM V31"
-title.TextColor3 = Color3.fromRGB(0, 255, 100)
-title.Font = Enum.Font.GothamBlack
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = main
-Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
-
-local minBtn = Instance.new("TextButton")
-minBtn.Size = UDim2.new(0, 25, 0, 25)
-minBtn.Position = UDim2.new(1, -60, 0, 5)
-minBtn.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
-minBtn.Text = "-"
-minBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-minBtn.Font = Enum.Font.GothamBold
-minBtn.Parent = main
-Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 4)
-
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 25, 0, 25)
-closeBtn.Position = UDim2.new(1, -30, 0, 5)
-closeBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
-closeBtn.Text = "X"
-closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.Parent = main
-Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 4)
-closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
-
-local floatBtn = Instance.new("TextButton")
-floatBtn.Size = UDim2.new(0, 60, 0, 60)
-floatBtn.Position = UDim2.new(0, 20, 0.5, -30)
-floatBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
-floatBtn.Text = "MENU"
-floatBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-floatBtn.Font = Enum.Font.GothamBlack
-floatBtn.Visible = false
-floatBtn.Parent = gui
-Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(1, 0)
-
-minBtn.MouseButton1Click:Connect(function() main.Visible = false; floatBtn.Visible = true end)
-floatBtn.MouseButton1Click:Connect(function() main.Visible = true; floatBtn.Visible = false end)
-
-local function createToggle(text, default, yPos, callback)
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, -20, 0, 35)
-    frame.Position = UDim2.new(0, 10, 0, yPos)
-    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-    frame.Parent = main
-    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -60, 1, 0)
-    lbl.Position = UDim2.new(0, 10, 0, 0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = text
-    lbl.TextColor3 = Color3.fromRGB(220, 220, 220)
-    lbl.Font = Enum.Font.GothamBold
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.Parent = frame
-
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 50, 0, 22)
-    btn.Position = UDim2.new(1, -55, 0.5, -11)
-    btn.BackgroundColor3 = default and Color3.fromRGB(0, 255, 100) or Color3.fromRGB(45, 45, 50)
-    btn.Text = default and "ON" or "OFF"
-    btn.TextColor3 = default and Color3.fromRGB(0,0,0) or Color3.fromRGB(255, 255, 255)
-    btn.Font = Enum.Font.GothamBold
-    btn.Parent = frame
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
-
-    local state = default
-    btn.MouseButton1Click:Connect(function()
-        state = not state
-        btn.BackgroundColor3 = state and Color3.fromRGB(0, 255, 100) or Color3.fromRGB(45, 45, 50)
-        btn.Text = state and "ON" or "OFF"
-        btn.TextColor3 = state and Color3.fromRGB(0,0,0) or Color3.fromRGB(255, 255, 255)
-        callback(state)
-    end)
+local function getChar()
+    return LP.Character
 end
 
-createToggle("Godmode (Бессмертие)", Config.GodmodeEnabled, 45, function(v) Config.GodmodeEnabled = v end)
-createToggle("Noclip", Config.NoclipEnabled, 85, function(v) Config.NoclipEnabled = v end)
-createToggle("Speed Hack", Config.SpeedEnabled, 125, function(v) Config.SpeedEnabled = v end)
-createToggle("Infinite Jump", Config.InfJumpEnabled, 165, function(v) Config.InfJumpEnabled = v end)
-createToggle("Auto-Chase (Полет)", Config.AutoChaseEnabled, 205, function(v) Config.AutoChaseEnabled = v end)
-createToggle("Aimbot (Удар)", Config.AimbotEnabled, 245, function(v) Config.AimbotEnabled = v end)
-createToggle("Anti-Knockback", Config.AntiKnockback, 285, function(v) Config.AntiKnockback = v end)
-
-local gearBtn = Instance.new("TextButton")
-gearBtn.Size = UDim2.new(1, -20, 0, 35)
-gearBtn.Position = UDim2.new(0, 10, 0, 330)
-gearBtn.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
-gearBtn.Text = "⚙️ Настройки Авто-Кражи"
-gearBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-gearBtn.Font = Enum.Font.GothamBlack
-gearBtn.Parent = main
-Instance.new("UICorner", gearBtn).CornerRadius = UDim.new(0, 6)
-
-local subMenu = Instance.new("Frame")
-subMenu.Size = UDim2.new(0, 320, 0, 300)
-subMenu.Position = UDim2.new(0.5, -160, 0.5, -150)
-subMenu.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
-subMenu.Visible = false
-subMenu.Parent = gui
-Instance.new("UICorner", subMenu).CornerRadius = UDim.new(0, 10)
-local subStroke = Instance.new("UIStroke", subMenu)
-subStroke.Color = Color3.fromRGB(255, 170, 0)
-
-local subTitle = Instance.new("TextLabel")
-subTitle.Size = UDim2.new(1, 0, 0, 30)
-subTitle.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-subTitle.Text = "Настройки Авто-Кражи"
-subTitle.TextColor3 = Color3.fromRGB(255, 170, 0)
-subTitle.Font = Enum.Font.GothamBold
-subTitle.Parent = subMenu
-Instance.new("UICorner", subTitle).CornerRadius = UDim.new(0, 10)
-
-local backBtn = Instance.new("TextButton")
-backBtn.Size = UDim2.new(0, 25, 0, 25)
-backBtn.Position = UDim2.new(1, -30, 0, 2.5)
-backBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-backBtn.Text = "<"
-backBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-backBtn.Font = Enum.Font.GothamBold
-backBtn.Parent = subMenu
-Instance.new("UICorner", backBtn).CornerRadius = UDim.new(0, 4)
-
-local function createSubToggle(text, default, yPos, callback)
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, -20, 0, 35)
-    frame.Position = UDim2.new(0, 10, 0, yPos)
-    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-    frame.Parent = subMenu
-    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -60, 1, 0)
-    lbl.Position = UDim2.new(0, 10, 0, 0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = text
-    lbl.TextColor3 = Color3.fromRGB(220, 220, 220)
-    lbl.Font = Enum.Font.GothamBold
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.Parent = frame
-
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 50, 0, 22)
-    btn.Position = UDim2.new(1, -55, 0.5, -11)
-    btn.BackgroundColor3 = default and Color3.fromRGB(255, 170, 0) or Color3.fromRGB(45, 45, 50)
-    btn.Text = default and "ON" or "OFF"
-    btn.TextColor3 = default and Color3.fromRGB(0,0,0) or Color3.fromRGB(255, 255, 255)
-    btn.Font = Enum.Font.GothamBold
-    btn.Parent = frame
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
-
-    local state = default
-    btn.MouseButton1Click:Connect(function()
-        state = not state
-        btn.BackgroundColor3 = state and Color3.fromRGB(255, 170, 0) or Color3.fromRGB(45, 45, 50)
-        btn.Text = state and "ON" or "OFF"
-        btn.TextColor3 = state and Color3.fromRGB(0,0,0) or Color3.fromRGB(255, 255, 255)
-        callback(state)
-    end)
+local function getRoot(player)
+    local char = player.Character
+    return char and char:FindFirstChild("HumanoidRootPart")
 end
 
-createSubToggle("Auto-Steal (Кража)", Config.AutoStealEnabled, 45, function(v) Config.AutoStealEnabled = v end)
-createSubToggle("Индикатор (Круг)", Config.ShowRing, 85, function(v) Config.ShowRing = v end)
+local function getHumanoid()
+    local char = getChar()
+    return char and char:FindFirstChildOfClass("Humanoid")
+end
 
-local distLabel = Instance.new("TextLabel")
-distLabel.Size = UDim2.new(1, -20, 0, 25)
-distLabel.Position = UDim2.new(0, 10, 0, 135)
-distLabel.BackgroundTransparency = 1
-distLabel.Text = "Дистанция: " .. Config.StealDistance .. " м"
-distLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
-distLabel.Font = Enum.Font.GothamBold
-distLabel.Parent = subMenu
+local function apply()
+    local hum = getHumanoid()
+    if not hum then return end
 
-local distBar = Instance.new("Frame")
-distBar.Size = UDim2.new(1, -20, 0, 6)
-distBar.Position = UDim2.new(0, 10, 0, 160)
-distBar.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
-distBar.Parent = subMenu
-Instance.new("UICorner", distBar).CornerRadius = UDim.new(1, 0)
+    hum.WalkSpeed = Config.FastMode
+        and Config.FastSpeed or Config.Speed
 
-local distFill = Instance.new("Frame")
-distFill.Size = UDim2.new(Config.StealDistance / 50, 0, 1, 0)
-distFill.BackgroundColor3 = Color3.fromRGB(255, 255, 0)
-distFill.Parent = distBar
-Instance.new("UICorner", distFill).CornerRadius = UDim.new(1, 0)
+    hum.UseJumpPower = true
+    hum.JumpPower = Config.BigJump
+        and Config.JumpPower or 50
+end
 
-local timeLabel = Instance.new("TextLabel")
-timeLabel.Size = UDim2.new(1, -20, 0, 25)
-timeLabel.Position = UDim2.new(0, 10, 0, 180)
-timeLabel.BackgroundTransparency = 1
-timeLabel.Text = "Время кражи: 0.5 сек"
-timeLabel.TextColor3 = Color3.fromRGB(255, 150, 0)
-timeLabel.Font = Enum.Font.GothamBold
-timeLabel.Parent = subMenu
+-- Remove previous GUI
+local old = PlayerGui:FindFirstChild("FixedFarmV33")
+if old then old:Destroy() end
 
-local timeBar = Instance.new("Frame")
-timeBar.Size = UDim2.new(1, -20, 0, 6)
-timeBar.Position = UDim2.new(0, 10, 0, 205)
-timeBar.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
-timeBar.Parent = subMenu
-Instance.new("UICorner", timeBar).CornerRadius = UDim.new(1, 0)
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "FixedFarmV33"
+GUI.ResetOnSpawn = false
+GUI.Parent = PlayerGui
 
-local timeFill = Instance.new("Frame")
-timeFill.Size = UDim2.new((Config.StealSpeed - 0.1) / (5 - 0.1), 0, 1, 0)
-timeFill.BackgroundColor3 = Color3.fromRGB(255, 150, 0)
-timeFill.Parent = timeBar
-Instance.new("UICorner", timeFill).CornerRadius = UDim.new(1, 0)
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(285, 420)
+Main.Position = UDim2.new(0.5, -142, 0.5, -210)
+Main.BackgroundColor3 = Color3.fromRGB(15, 17, 16)
+Main.BorderSizePixel = 0
+Main.Parent = GUI
 
-gearBtn.MouseButton1Click:Connect(function() main.Visible = false; subMenu.Visible = true end)
-backBtn.MouseButton1Click:Connect(function() subMenu.Visible = false; main.Visible = true end)
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
 
-local dragging = nil
-distBar.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = "dist" end end)
-timeBar.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = "time" end end)
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(35, 190, 90)
+Stroke.Thickness = 1.5
+Stroke.Parent = Main
 
-UserInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = nil end end)
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 40)
+Header.BackgroundColor3 = Color3.fromRGB(20, 100, 55)
+Header.Parent = Main
 
-UserInputService.InputChanged:Connect(function(input)
-    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-        if dragging == "dist" then
-            local relX = math.clamp((input.Position.X - distBar.AbsolutePosition.X) / distBar.AbsoluteSize.X, 0, 1)
-            Config.StealDistance = math.floor(5 + (50 - 5) * relX)
-            distFill.Size = UDim2.new(relX, 0, 1, 0)
-            distLabel.Text = "Дистанция: " .. Config.StealDistance .. " м"
-        elseif dragging == "time" then
-            local relX = math.clamp((input.Position.X - timeBar.AbsolutePosition.X) / timeBar.AbsoluteSize.X, 0, 1)
-            Config.StealSpeed = math.floor((0.1 + (5 - 0.1) * relX) * 10) / 10
-            timeFill.Size = UDim2.new(relX, 0, 1, 0)
-            timeLabel.Text = "Время кражи: " .. Config.StealSpeed .. " сек (" .. (Config.StealSpeed * 1000) .. " мс)"
-        end
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -80, 1, 0)
+Title.Position = UDim2.fromOffset(10, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "FIXED FARM V33"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextSize = 17
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Header
+
+local Content = Instance.new("ScrollingFrame")
+Content.Size = UDim2.new(1, -12, 1, -50)
+Content.Position = UDim2.fromOffset(6, 45)
+Content.BackgroundTransparency = 1
+Content.BorderSizePixel = 0
+Content.ScrollBarThickness = 4
+Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Content.CanvasSize = UDim2.new()
+Content.Parent = Main
+
+local Layout = Instance.new("UIListLayout")
+Layout.Padding = UDim.new(0, 6)
+Layout.Parent = Content
+
+local function makeButton(text, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -8, 0, 34)
+    b.BackgroundColor3 = Color3.fromRGB(30, 75, 45)
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.TextSize = 13
+    b.Font = Enum.Font.GothamSemibold
+    b.Text = text
+    b.Parent = Content
+
+    Instance.new("UICorner", b).CornerRadius =
+        UDim.new(0, 7)
+
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local function makeSlider(title, minimum, maximum, initial, callback)
+    local holder = Instance.new("Frame")
+    holder.Size = UDim2.new(1, -8, 0, 48)
+    holder.BackgroundTransparency = 1
+    holder.Parent = Content
+
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.new(1, 0, 0, 22)
+    text.BackgroundTransparency = 1
+    text.TextColor3 = Color3.new(1, 1, 1)
+    text.TextSize = 12
+    text.Text = title .. ": " .. initial
+    text.Parent = holder
+
+    local bar = Instance.new("TextButton")
+    bar.Size = UDim2.new(1, -8, 0, 10)
+    bar.Position = UDim2.fromOffset(4, 30)
+    bar.Text = ""
+    bar.BackgroundColor3 = Color3.fromRGB(55, 60, 55)
+    bar.Parent = holder
+
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new(
+        (initial - minimum) / (maximum - minimum), 0, 1, 0
+    )
+    fill.BackgroundColor3 = Color3.fromRGB(35, 200, 90)
+    fill.Parent = bar
+
+    local dragging = false
+
+    local function update(x)
+        local percent = math.clamp(
+            (x - bar.AbsolutePosition.X) /
+            bar.AbsoluteSize.X, 0, 1
+        )
+
+        local value = math.floor(
+            minimum + (maximum - minimum) * percent
+        )
+
+        fill.Size = UDim2.new(percent, 0, 1, 0)
+        text.Text = title .. ": " .. value
+        callback(value)
     end
+
+    bar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            update(input.Position.X)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+            update(input.Position.X)
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+-- SPEED
+local speedButton
+speedButton = makeButton("Fast Mode: OFF", function()
+    Config.FastMode = not Config.FastMode
+    speedButton.Text = "Fast Mode: " ..
+        (Config.FastMode and "ON" or "OFF")
+    apply()
 end)
 
-local ring = Instance.new("Part")
-ring.Name = "StealRing"
-ring.Shape = Enum.PartType.Cylinder
-ring.Anchored = true
-ring.CanCollide = false
-ring.Transparency = 1
-ring.Color = Color3.fromRGB(255, 255, 0)
-ring.Size = Vector3.new(0.1, Config.StealDistance * 2, Config.StealDistance * 2)
-ring.Parent = workspace
+makeSlider("Normal Speed", 16, 100, Config.Speed, function(v)
+    Config.Speed = v
+    apply()
+end)
 
--- ============================================================
---  ЛОГИКА
--- ============================================================
+makeSlider("Fast Speed", 16, 150, Config.FastSpeed, function(v)
+    Config.FastSpeed = v
+    apply()
+end)
 
--- 1. GODMODE (Бессмертие)
-task.spawn(function()
-    while task.wait(0.1) do
-        if Config.GodmodeEnabled and LocalPlayer.Character then
-            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-            if hum then
-                hum.MaxHealth = 100
-                hum.Health = 100
-                -- Блокировка смерти
-                if hum.Health < 1 then
-                    hum.Health = 100
-                end
+-- BIG JUMP
+local jumpButton
+jumpButton = makeButton("Big Jump: OFF", function()
+    Config.BigJump = not Config.BigJump
+    jumpButton.Text = "Big Jump: " ..
+        (Config.BigJump and "ON" or "OFF")
+    apply()
+end)
+
+makeSlider("Jump Power", 50, 250, Config.JumpPower, function(v)
+    Config.JumpPower = v
+    apply()
+end)
+
+-- SPIN
+local spinButton
+spinButton = makeButton("Spin: OFF", function()
+    Config.Spin = not Config.Spin
+    spinButton.Text = "Spin: " ..
+        (Config.Spin and "ON" or "OFF")
+end)
+
+makeSlider("Spin Speed", 1, 60, Config.SpinSpeed, function(v)
+    Config.SpinSpeed = v
+end)
+
+-- AUTO CHASE
+local chaseButton
+chaseButton = makeButton("Auto-Chase: OFF", function()
+    Config.Chase = not Config.Chase
+
+    if Config.Chase and not Config.Target then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP and getRoot(p) then
+                Config.Target = p
+                break
             end
         end
     end
+
+    chaseButton.Text = "Auto-Chase: " ..
+        (Config.Chase and "ON" or "OFF")
 end)
 
--- 2. NOCLIP
-RunService.Stepped:Connect(function()
-    if Config.NoclipEnabled and LocalPlayer.Character then
-        for _, v in ipairs(LocalPlayer.Character:GetDescendants()) do
-            if v:IsA("BasePart") and v.CanCollide then v.CanCollide = false end
+local targetButton
+targetButton = makeButton("Select Player", function()
+    local list = {}
+
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LP and getRoot(p) then
+            table.insert(list, p)
         end
     end
+
+    if #list == 0 then
+        targetButton.Text = "No players found"
+        return
+    end
+
+    local index = table.find(list, Config.Target) or 0
+    Config.Target = list[index % #list + 1]
+    targetButton.Text = "Target: " .. Config.Target.Name
 end)
 
--- 3. SPEED HACK
-RunService.RenderStepped:Connect(function()
-    if LocalPlayer.Character then
-        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-        if hum and Config.SpeedEnabled then hum.WalkSpeed = Config.SpeedValue end
+makeSlider("Chase Distance", 3, 30, Config.ChaseDistance, function(v)
+    Config.ChaseDistance = v
+end)
+
+makeSlider("Chase Speed", 5, 80, Config.ChaseSpeed, function(v)
+    Config.ChaseSpeed = v
+end)
+
+-- RING
+local ringButton
+ringButton = makeButton("Show Ring: ON", function()
+    Config.ShowRing = not Config.ShowRing
+    ringButton.Text = "Show Ring: " ..
+        (Config.ShowRing and "ON" or "OFF")
+end)
+
+makeSlider("Ring Distance", 5, 40, Config.RingDistance, function(v)
+    Config.RingDistance = v
+end)
+
+local Ring = Instance.new("Part")
+Ring.Name = "V33Ring"
+Ring.Shape = Enum.PartType.Cylinder
+Ring.Size = Vector3.new(0.12, 30, 30)
+Ring.Anchored = true
+Ring.CanCollide = false
+Ring.Material = Enum.Material.Neon
+Ring.Color = Color3.fromRGB(35, 220, 100)
+Ring.Transparency = 0.4
+Ring.Parent = workspace
+
+-- DRAG WINDOW
+local dragging = false
+local dragStart
+local startPosition
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = Main.Position
     end
 end)
 
--- 4. INFINITE JUMP
-UserInputService.JumpRequest:Connect(function()
-    if Config.InfJumpEnabled and LocalPlayer.Character then
-        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
     end
 end)
 
--- 5. ИНДИКАТОР
-RunService.RenderStepped:Connect(function()
-    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
-        local hrp = LocalPlayer.Character.HumanoidRootPart
-        if Config.ShowRing then
-            ring.CFrame = CFrame.new(hrp.Position - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-            ring.Size = Vector3.new(0.1, Config.StealDistance * 2, Config.StealDistance * 2)
-            ring.Transparency = 0.5
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+-- MINIMIZE / CLOSE
+local Minimize = Instance.new("TextButton")
+Minimize.Size = UDim2.fromOffset(30, 28)
+Minimize.Position = UDim2.new(1, -68, 0, 6)
+Minimize.Text = "_"
+Minimize.BackgroundColor3 = Color3.fromRGB(30, 70, 45)
+Minimize.TextColor3 = Color3.new(1, 1, 1)
+Minimize.Parent = Header
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(30, 28)
+Close.Position = UDim2.new(1, -34, 0, 6)
+Close.Text = "X"
+Close.BackgroundColor3 = Color3.fromRGB(130, 35, 35)
+Close.TextColor3 = Color3.new(1, 1, 1)
+Close.Parent = Header
+
+local minimized = false
+
+Minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    Content.Visible = not minimized
+    Main.Size = minimized
+        and UDim2.fromOffset(285, 40)
+        or UDim2.fromOffset(285, 420)
+end)
+
+local connection
+
+connection = RunService.Heartbeat:Connect(function(dt)
+    local r = getRoot(LP)
+    if not r then return end
+
+    -- Spin own character
+    if Config.Spin then
+        r.CFrame = r.CFrame *
+            CFrame.Angles(0, math.rad(Config.SpinSpeed * 30 * dt), 0)
+    end
+
+    -- Local follow movement
+    if Config.Chase and Config.Target then
+        local targetRoot = getRoot(Config.Target)
+
+        if targetRoot then
+            local offset = targetRoot.Position - r.Position
+            local distance = offset.Magnitude
+
+            if distance > Config.ChaseDistance and distance > 0 then
+                local step = math.min(
+                    Config.ChaseSpeed * dt,
+                    distance - Config.ChaseDistance
+                )
+
+                r.CFrame = r.CFrame + offset.Unit * step
+            end
         else
-            ring.Transparency = 1
+            Config.Chase = false
+            chaseButton.Text = "Auto-Chase: OFF"
         end
     end
+
+    -- Ring follows own character
+    Ring.Size = Vector3.new(
+        0.12,
+        Config.RingDistance * 2,
+        Config.RingDistance * 2
+    )
+
+    Ring.CFrame = CFrame.new(
+        r.Position.X,
+        r.Position.Y - 3,
+        r.Position.Z
+    ) * CFrame.Angles(0, 0, math.rad(90))
+
+    Ring.Transparency = Config.ShowRing and 0.4 or 1
 end)
 
--- 6. АНТИ-ОТДАЧА (Мягкая, без багов)
-RunService.Heartbeat:Connect(function()
-    if Config.AntiKnockback and LocalPlayer.Character then
-        local hrp = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            local vel = hrp.AssemblyLinearVelocity
-            -- Если скорость слишком высокая (нас откинуло), гасим её
-            if vel.Magnitude > 30 then
-                hrp.AssemblyLinearVelocity = Vector3.new(vel.X * 0.1, vel.Y, vel.Z * 0.1)
-            end
-        end
-    end
+-- Character respawn
+LP.CharacterAdded:Connect(function()
+    task.wait(1)
+    apply()
 end)
 
--- 7. АВТО-КРАЖА (Безопасный цикл)
-task.spawn(function()
-    while task.wait(0.1) do
-        if Config.AutoStealEnabled and LocalPlayer.Character then
-            local hrp = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                for _, obj in ipairs(workspace:GetDescendants()) do
-                    if obj:IsA("BasePart") then
-                        local name = string.lower(obj.Name)
-                        if string.find(name, "brainrot") or string.find(name, "item") then
-                            local dist = (hrp.Position - obj.Position).Magnitude
-                            if dist <= Config.StealDistance then
-                                task.wait(Config.StealSpeed)
-                                if obj.Parent then
-                                    firetouchinterest(hrp, obj, 0)
-                                    task.wait(0.05)
-                                    firetouchinterest(hrp, obj, 1)
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
+-- Cleanup
+Close.MouseButton1Click:Connect(function()
+    if connection then connection:Disconnect() end
+    Ring:Destroy()
+    GUI:Destroy()
 end)
 
--- 8. АВТО-ПОЛЕТ (Плавный)
-task.spawn(function()
-    while task.wait(0.1) do
-        if Config.AutoChaseEnabled and LocalPlayer.Character then
-            local hrp = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                local target = nil
-                local minDist = 50
-                for _, plr in ipairs(Players:GetPlayers()) do
-                    if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                        local dist = (hrp.Position - plr.Character.HumanoidRootPart.Position).Magnitude
-                        if dist < minDist then
-                            minDist = dist
-                            target = plr.Character.HumanoidRootPart
-                        end
-                    end
-                end
-                
-                if target and minDist > 5 then
-                    hrp.CFrame = hrp.CFrame:Lerp(CFrame.new(target.Position + Vector3.new(0, 2, 0)), 0.2)
-                end
-            end
-        end
-    end
-end)
+apply()
